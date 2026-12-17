@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f0e8" />
+    <meta name="description" content="Play a quick round of 20 Questions." />
+    <title>Tanner Morrison — Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+    <style>
+/* Simple controls for the 20 Questions page. */
+.game-panel { min-height:0; align-items:stretch; gap:12px; }
+.game-panel h1 { margin-bottom:4px; }
+.game-intro { max-width:620px; margin-bottom:0; color:#5f6966; font-size:15px; line-height:1.7; }
+.game-help { margin:0; color:#747d79; font-size:12px; }
+.game-start { align-self:flex-start; margin-top:5px; }
+.game-area { margin-top:10px; padding-top:18px; border-top:1px solid #d5d8d3; }
+.game-area h2 { margin:0 0 8px; color:#202626; font-family:var(--sans); font-size:19px; letter-spacing:0; }
+.game-count { margin-bottom:15px; color:#a66e4d; font-size:12px; font-weight:700; }
+.game-form label { display:block; margin-bottom:7px; color:#3e4946; font-size:12px; font-weight:700; }
+.game-input-row { display:flex; gap:10px; }
+.game-input-row input { min-width:0; flex:1; padding:11px 12px; border:1px solid #bcc4c0; border-radius:2px; background:#fffdfa; color:#252d2b; font:inherit; }
+.game-input-row input:focus { outline:2px solid #a66e4d; outline-offset:1px; }
+.game-feedback { min-height:1.5em; margin:14px 0 8px; color:#3e4946; font-size:13px; }
+.game-history-empty { color:#747d79; font-size:12px; }
+.game-history { max-height:240px; overflow:auto; margin:0 0 16px; padding-left:24px; color:#343d3b; font-size:12px; }
+.game-history li { padding:6px 4px; border-bottom:1px solid #e1e3df; }
+.game-answer { color:#778274; font-weight:700; }
+.game-replay { margin-top:8px; }
+@media (max-width:680px) {
+  .game-input-row { align-items:stretch; flex-direction:column; }
+  .game-input-row .button { align-self:flex-start; }
+}
+
+.game-give-up { border-color:#b9c0bc; background:transparent; color:#36403d; }
+.game-give-up:hover { background:#ebe7df; }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+    <header class="site-header">
+      <a class="wordmark" href="index.html#top" aria-label="Tanner Morrison, back to top">
+        <span class="wordmark-mark">TM</span><span class="wordmark-name">Tanner Morrison</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open navigation"><span></span><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="resume.html">Resume</a>
+        <a href="my-hobby.html">My Hobby</a>
+        <a href="tableau-skills.html" aria-current="page">Game</a>
+      </nav>
+    </header>
+
+    <main id="top" class="empty-page game-page">
+      <div class="empty-page-panel game-panel">
+        <p class="eyebrow eyebrow-gold">A QUICK CHALLENGE</p>
+        <h1>20 Questions</h1>
+        <p class="game-intro">I’m thinking of a word. Ask yes-or-no questions to narrow it down, or enter a word whenever you’re ready to guess. You have up to 20 questions.</p>
+        <p class="game-help">Try questions about an object’s type, color, home, or features. Examples: “Is it an animal?” or “Can it fly?” If I can’t interpret a question, I’ll still record it and keep the game going.</p>
+        <button class="button button-dark game-start" id="start-game" type="button">Start game</button>
+
+        <section class="game-area" id="game-area" aria-labelledby="round-title" hidden>
+          <h2 id="round-title">Your questions</h2>
+          <p class="game-count" id="game-count">Questions: 0 / 20</p>
+          <form id="question-form" class="game-form">
+            <label for="player-input">Ask a yes-or-no question or enter your guess</label>
+            <div class="game-input-row">
+              <input id="player-input" name="player-input" type="text" autocomplete="off" placeholder="Example: Is it a fruit?" required>
+              <button class="button button-dark" type="submit">Ask / Guess</button>
+              <button class="button game-give-up" id="give-up" type="button">Give up</button>
+            </div>
+          </form>
+          <p class="game-feedback" id="game-feedback" role="status" aria-live="polite"></p>
+          <p class="game-history-empty" id="history-empty">Your questions will appear here.</p>
+          <ol class="game-history" id="question-history" aria-live="polite"></ol>
+          <button class="button button-dark game-replay" id="play-again" type="button" hidden>Play again</button>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-mark" href="#top">TM<span>.</span></a>
+      <span>Built with care · Tanner Morrison · 2026</span>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+
+    <script>
+      const wordBank = [
+        { word: 'apple', traits: ['fruit', 'food', 'plant', 'living', 'red', 'round', 'edible', 'tree-grown'] },
+        { word: 'banana', traits: ['fruit', 'food', 'plant', 'living', 'yellow', 'long', 'edible', 'tree-grown'] },
+        { word: 'carrot', traits: ['vegetable', 'food', 'plant', 'living', 'orange', 'long', 'edible', 'underground'] },
+        { word: 'broccoli', traits: ['vegetable', 'food', 'plant', 'living', 'green', 'edible'] },
+        { word: 'dog', traits: ['animal', 'mammal', 'pet', 'living', 'four-legs', 'swim', 'indoors'] },
+        { word: 'cat', traits: ['animal', 'mammal', 'pet', 'living', 'four-legs', 'climbs', 'claws', 'indoors'] },
+        { word: 'eagle', traits: ['animal', 'bird', 'living', 'wings', 'fly', 'outdoors'] },
+        { word: 'dolphin', traits: ['animal', 'mammal', 'living', 'swim', 'water'] },
+        { word: 'bicycle', traits: ['object', 'vehicle', 'wheels', 'outdoors', 'transport'] },
+        { word: 'chair', traits: ['object', 'furniture', 'four-legs', 'indoors', 'sitting'] },
+        { word: 'book', traits: ['object', 'indoors', 'pages', 'paper', 'readable'] },
+        { word: 'guitar', traits: ['object', 'instrument', 'music', 'indoors'] },
+        { word: 'pizza', traits: ['food', 'edible', 'round'] },
+        { word: 'umbrella', traits: ['object', 'outdoors'] },
+        { word: 'elephant', traits: ['animal', 'mammal', 'living', 'four-legs', 'outdoors'] }
+      ];
+      wordBank.filter((entry) => entry.traits.includes('living')).forEach((entry) => entry.traits.push('breathes'));
+
+      const questionTraits = {
+        'grows on a tree': 'tree-grown',
+        'grows underground': 'underground',
+        'used for sitting': 'sitting',
+        'used for transport': 'transport',
+        'living thing': 'living',
+        'object': 'object',
+        'thing': 'object',
+        'person': 'person',
+        'human': 'person',
+        'breathe': 'breathes',
+        'breath': 'breathes',
+        'breathing': 'breathes',
+        'four-legged': 'four-legs',
+        'four legs': 'four-legs',
+        'can be read': 'readable',
+        'found indoors': 'indoors',
+        'found outside': 'outdoors',
+        'found outdoors': 'outdoors',
+        'lives in water': 'water',
+        'can climb': 'climbs',
+        'has claws': 'claws',
+        'can fly': 'fly',
+        'can swim': 'swim',
+        'vegetable': 'vegetable',
+        'veggie': 'vegetable',
+        'animal': 'animal',
+        'mammal': 'mammal',
+        'bird': 'bird',
+        'pet': 'pet',
+        'fruit': 'fruit',
+        'food': 'food',
+        'plant': 'plant',
+        'edible': 'edible',
+        'eaten': 'edible',
+        'eat': 'edible',
+        'red': 'red',
+        'green': 'green',
+        'yellow': 'yellow',
+        'orange': 'orange',
+        'round': 'round',
+        'long': 'long',
+        'wings': 'wings',
+        'fly': 'fly',
+        'swim': 'swim',
+        'water': 'water',
+        'ocean': 'water',
+        'indoors': 'indoors',
+        'inside': 'indoors',
+        'outdoors': 'outdoors',
+        'outside': 'outdoors',
+        'wheels': 'wheels',
+        'vehicle': 'vehicle',
+        'furniture': 'furniture',
+        'sit on': 'sitting',
+        'pages': 'pages',
+        'paper': 'paper',
+        'read': 'readable',
+        'instrument': 'instrument',
+        'music': 'music',
+        'ride': 'transport',
+        'climb': 'climbs',
+        'claws': 'claws'
+      };
+
+      const startButton = document.getElementById('start-game');
+      const gameArea = document.getElementById('game-area');
+      const questionForm = document.getElementById('question-form');
+      const playerInput = document.getElementById('player-input');
+      const questionCountLabel = document.getElementById('game-count');
+      const gameFeedback = document.getElementById('game-feedback');
+      const questionHistory = document.getElementById('question-history');
+      const historyEmpty = document.getElementById('history-empty');
+      const playAgainButton = document.getElementById('play-again');
+      const giveUpButton = document.getElementById('give-up');
+      let secretWord = null;
+      let lastWord = '';
+      let questionCount = 0;
+      let gameFinished = false;
+
+      function startGame() {
+        let nextWord = wordBank[Math.floor(Math.random() * wordBank.length)];
+        while (wordBank.length > 1 && nextWord.word === lastWord) {
+          nextWord = wordBank[Math.floor(Math.random() * wordBank.length)];
+        }
+        secretWord = nextWord;
+        lastWord = nextWord.word;
+        questionCount = 0;
+        gameFinished = false;
+        questionHistory.replaceChildren();
+        historyEmpty.hidden = false;
+        questionCountLabel.textContent = 'Questions: 0 / 20';
+        gameFeedback.textContent = 'A new word is ready. What would you like to ask?';
+        playerInput.value = '';
+        playerInput.disabled = false;
+        startButton.hidden = true;
+        playAgainButton.hidden = true;
+        giveUpButton.hidden = false;
+        gameArea.hidden = false;
+        playerInput.focus();
+      }
+
+      function addHistory(text, answer) {
+        const item = document.createElement('li');
+        const question = document.createElement('span');
+        const result = document.createElement('span');
+        question.textContent = text;
+        result.className = 'game-answer';
+        result.textContent = ' — ' + answer;
+        item.append(question, result);
+        questionHistory.append(item);
+        historyEmpty.hidden = true;
+      }
+
+      function finishGame(message) {
+        gameFinished = true;
+        playerInput.disabled = true;
+        gameFeedback.textContent = message;
+        giveUpButton.hidden = true;
+        playAgainButton.hidden = false;
+      }
+
+      function scrollToLatestAnswer() {
+        const latestAnswer = questionHistory.lastElementChild;
+        if (!latestAnswer) return;
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        latestAnswer.scrollIntoView({ behavior, block: 'center' });
+      }
+
+      function answerQuestion(text) {
+        const cleanText = text.toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+        const isDirectThingGuess = /^(?:is|are|can|could)\s+(?:it|this|that)\s+(?:be\s+)?(?:a|an|the)\s+/.test(cleanText);
+        const exactWordQuestion = cleanText.match(/^(?:is|are|does|do|can|could|has|have|will|would)\s+(?:it|this|that)\s+(?:be\s+)?(?:(?:a|an|the)\s+)?(.+)$/);
+        if (exactWordQuestion) {
+          const candidate = exactWordQuestion[1].replace(/^(?:a|an|the)\s+/, '').trim();
+          const matchingWord = wordBank.find((entry) => entry.word === candidate);
+          if (matchingWord) return matchingWord.word === secretWord.word;
+        }
+
+        const terms = Object.keys(questionTraits).sort((a, b) => b.length - a.length);
+        const matchingTerm = terms.find((term) => cleanText.includes(term));
+        if (!matchingTerm) return isDirectThingGuess ? false : null;
+
+        let answer = secretWord.traits.includes(questionTraits[matchingTerm]);
+        const termPosition = cleanText.indexOf(matchingTerm);
+        const phraseBeforeTerm = cleanText.slice(Math.max(0, termPosition - 18), termPosition);
+        if (/\b(not|never|isn't|doesn't|can't|cannot)\b/.test(phraseBeforeTerm)) answer = !answer;
+        return answer;
+      }
+
+      questionForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (gameFinished || !secretWord) return;
+        const entry = playerInput.value.trim();
+        if (!entry) return;
+
+        const isQuestion = entry.includes('?') || /^(is|are|does|do|can|could|has|have|will|would)\b/i.test(entry);
+        if (!isQuestion) {
+          const guess = entry.replace(/^(?:my guess is|guess)\s*:?\s*/i, '').replace(/[.!?]+$/, '').trim().toLowerCase();
+          if (guess === secretWord.word) {
+            addHistory('Your guess: ' + entry, 'Correct!');
+            finishGame('You got it! The word was ' + secretWord.word + '. Congratulations!');
+          } else {
+            addHistory('Your guess: ' + entry, 'Not quite');
+            finishGame('Not quite. The word was ' + secretWord.word + '.');
+          }
+          playerInput.value = '';
+          scrollToLatestAnswer();
+          return;
+        }
+
+        const answer = answerQuestion(entry);
+        questionCount += 1;
+        if (answer === null) {
+          addHistory(entry, 'Not sure');
+          questionCountLabel.textContent = 'Questions: ' + questionCount + ' / 20';
+          playerInput.value = '';
+          if (questionCount === 20) {
+            finishGame('That was question 20. The word was ' + secretWord.word + '.');
+          } else {
+            gameFeedback.textContent = 'I don’t know the answer to that one, but I recorded it. Ask another question or make a guess.';
+            playerInput.focus({ preventScroll: true });
+          }
+          scrollToLatestAnswer();
+          return;
+        }
+
+        const response = answer ? 'Yes' : 'No';
+        addHistory(entry, response);
+        questionCountLabel.textContent = 'Questions: ' + questionCount + ' / 20';
+        playerInput.value = '';
+
+        if (questionCount === 20) {
+          finishGame('That was question 20. The word was ' + secretWord.word + '.');
+        } else {
+          gameFeedback.textContent = response + '. Ask another question or enter your guess.';
+          playerInput.focus({ preventScroll: true });
+        }
+        scrollToLatestAnswer();
+      });
+
+      playerInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          questionForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
+      });
+
+      startButton.addEventListener('click', startGame);
+      giveUpButton.addEventListener('click', () => {
+        if (gameFinished || !secretWord) return;
+        addHistory('You gave up', 'The word was ' + secretWord.word);
+        finishGame('You gave up. The word was ' + secretWord.word + '.');
+        scrollToLatestAnswer();
+      });
+      playAgainButton.addEventListener('click', () => {
+        startGame();
+      });
+    </script>
+  </body>
+</html>
