@@ -77,18 +77,20 @@
     </div>
     <section class="content-block tableau" aria-labelledby="tableau-title">
       <h2 id="tableau-title">Check out this interactive Tableau regarding cooking oils!</h2>
-      <div class="tableauPlaceholder" id="viz1797483010639" style="position: relative">
+      <div class="tableauPlaceholder" id="viz1797489390342" style="position: relative; width: 100%" aria-label="Interactive cooking oils Tableau visualization">
         <noscript>
-          <a href="#tableau-title">
-            <img alt="Static preview of the cooking oils Tableau visualization" src="https://public.tableau.com/static/images/85/85QSMHWZZ/1_rss.png" style="border: none">
+          <a href="https://public.tableau.com/views/CookingOils/Bestoils?:showVizHome=no">
+            <img alt="Preview of the cooking oils Tableau visualization" src="https://public.tableau.com/static/images/Co/CookingOils/Bestoils/1_rss.png" style="border: none">
           </a>
         </noscript>
         <object class="tableauViz" style="display: none">
           <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F">
           <param name="embed_code_version" value="3">
-          <param name="path" value="shared%2F85QSMHWZZ">
+          <param name="site_root" value="">
+          <param name="name" value="CookingOils/Bestoils">
+          <param name="tabs" value="yes">
           <param name="toolbar" value="yes">
-          <param name="static_image" value="https://public.tableau.com/static/images/85/85QSMHWZZ/1.png">
+          <param name="static_image" value="https://public.tableau.com/static/images/Co/CookingOils/Bestoils/1.png">
           <param name="animate_transition" value="yes">
           <param name="display_static_image" value="yes">
           <param name="display_spinner" value="yes">
@@ -98,13 +100,37 @@
         </object>
       </div>
       <script>
-        var divElement = document.getElementById('viz1797483010639');
-        var vizElement = divElement.getElementsByTagName('object')[0];
-        vizElement.style.width = '100%';
-        vizElement.style.height = (divElement.offsetWidth * 0.75) + 'px';
-        var scriptElement = document.createElement('script');
-        scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
-        vizElement.parentNode.insertBefore(scriptElement, vizElement);
+        (() => {
+          const placeholder = document.getElementById('viz1797489390342');
+          const vizElement = placeholder.querySelector('object');
+
+          function sizeVisualization() {
+            const width = Math.round(placeholder.getBoundingClientRect().width);
+            const height = Math.max(500, Math.round(width * 0.75));
+            placeholder.style.height = height + 'px';
+            vizElement.style.width = '100%';
+            vizElement.style.height = height + 'px';
+            const iframe = placeholder.querySelector('iframe');
+            if (iframe) {
+              iframe.style.width = '100%';
+              iframe.style.height = height + 'px';
+              iframe.style.border = '0';
+              iframe.title = 'Interactive cooking oils Tableau visualization';
+            }
+          }
+
+          sizeVisualization();
+          if ('ResizeObserver' in window) {
+            new ResizeObserver(sizeVisualization).observe(placeholder);
+          } else {
+            window.addEventListener('resize', sizeVisualization);
+          }
+
+          const scriptElement = document.createElement('script');
+          scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
+          scriptElement.onload = sizeVisualization;
+          placeholder.insertBefore(scriptElement, vizElement);
+        })();
       </script>
     </section>
   </main>
